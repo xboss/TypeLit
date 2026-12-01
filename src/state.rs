@@ -52,6 +52,7 @@ pub struct Settings {
     pub is_typing_sound: bool,
     pub is_reading: bool,
     pub is_meaning: bool,
+    pub is_fps_locking: bool,
 }
 
 impl Default for Settings {
@@ -67,6 +68,7 @@ impl Default for Settings {
             is_typing_sound: true,
             is_reading: true,
             is_meaning: true,
+            is_fps_locking: true,
         }
     }
 }

@@ -40,10 +40,11 @@ pub struct SettingsScene {
     mode_sel: Selector<i64>,
     words_sel: Selector<usize>,
     wpm_sel: Selector<usize>,
+    is_sel_opening: bool,
     reading_sel: Selector<bool>,
     typing_sound_sel: Selector<bool>,
-    meaning_sel: Selector<bool>,
-    is_sel_opening: bool,
+    meaning_chk: Checkbox<bool>,
+    fps_chk: Checkbox<bool>,
 
     cefr_chks: Vec<Checkbox<CEFR>>,
     tag_chks: Vec<Checkbox<TAG>>,
@@ -104,9 +105,11 @@ impl SettingsScene {
             rect,
         );
 
-        let reading_sel = Selector::new([("语音朗读开", true), ("语音朗读关", false)], rect);
-        let typing_sound_sel = Selector::new([("打字音效开", true), ("打字音效关", false)], rect);
-        let meaning_sel = Selector::new([("中文解释开", true), ("中文解释关", false)], rect);
+        let reading_sel = Selector::new([("美音朗读", true), ("语音朗读关", false)], rect);
+        let typing_sound_sel = Selector::new([("默认打字音效", true), ("打字音效关", false)], rect);
+
+        let meaning_chk = Checkbox::new("中文解释", true, true, rect);
+        let fps_chk = Checkbox::new("锁定60帧", true, true, rect);
 
         let mut cefr_chks: Vec<Checkbox<CEFR>> = Vec::new();
         for cefr in ALL_CEFRS {
@@ -136,9 +139,10 @@ impl SettingsScene {
             wpm_sel,
             reading_sel,
             typing_sound_sel,
-            meaning_sel,
+            meaning_chk,
             origin: SettingsOrigin::Index,
             is_sel_opening: false,
+            fps_chk,
 
             cefr_chks,
             tag_chks,
@@ -167,7 +171,6 @@ impl SettingsScene {
                 || self.wpm_sel.is_open()
                 || self.reading_sel.is_open()
                 || self.typing_sound_sel.is_open()
-                || self.meaning_sel.is_open();
         } else if self.indicator_index == 1 {
             self.update_cat2(dt, state);
         }
@@ -274,7 +277,7 @@ impl SettingsScene {
 
     fn update_cat1(&mut self, dt: f32, state: &State) {
         let center_x = screen_width() / 2.0;
-        let space = 30.0;
+        let space = 20.0;
         let sel_width = self.mode_sel.rect.w;
         let sel_height = self.mode_sel.rect.h;
 
@@ -299,8 +302,12 @@ impl SettingsScene {
         self.typing_sound_sel.rect.y = y;
 
         y = self.typing_sound_sel.rect.y + self.typing_sound_sel.rect.h + space;
-        self.meaning_sel.rect.x = x;
-        self.meaning_sel.rect.y = y;
+        self.meaning_chk.rect.x = x;
+        self.meaning_chk.rect.y = y;
+
+        y = self.meaning_chk.rect.y + self.meaning_chk.rect.h + space * 0.5;
+        self.fps_chk.rect.x = x;
+        self.fps_chk.rect.y = y;
 
         let settings = &state.settings;
         let idx = self
@@ -338,13 +345,9 @@ impl SettingsScene {
             .position(|(_, v)| *v == settings.is_typing_sound)
             .unwrap_or(0);
         self.typing_sound_sel.select(idx);
-        let idx = self
-            .meaning_sel
-            .options()
-            .iter()
-            .position(|(_, v)| *v == settings.is_meaning)
-            .unwrap_or(0);
-        self.meaning_sel.select(idx);
+
+        self.meaning_chk.checked = settings.is_meaning;
+        self.fps_chk.checked = settings.is_fps_locking;
     }
 
     fn draw_cat1(&self, state: &State) {
@@ -378,7 +381,21 @@ impl SettingsScene {
             accent: WHITE,
             ..Default::default()
         };
-        self.meaning_sel.draw(&sel_style);
+        let mut color = state.palette.main;
+        color.a = 0.8;
+        let chk_style = Style {
+            font: Some(&state.cn_font),
+            font_size: 20,
+            text: state.palette.text_correct,
+            background: state.palette.status_bg,
+            hover: color,
+            pressed: state.palette.text_untyped,
+            border: BLACK,
+            accent: state.palette.main,
+            ..Default::default()
+        };
+        self.meaning_chk.draw(&chk_style);
+        self.fps_chk.draw(&chk_style);
         self.typing_sound_sel.draw(&sel_style);
         self.reading_sel.draw(&sel_style);
         self.wpm_sel.draw(&sel_style);
@@ -422,9 +439,20 @@ impl SettingsScene {
             return None;
         }
 
-        if (!self.is_sel_opening || self.meaning_sel.is_open()) && self.meaning_sel.handle_input() {
-            if let Some(value) = self.meaning_sel.selected() {
-                state.settings.is_meaning = *value;
+        if !self.is_sel_opening && self.meaning_chk.handle_input() {
+            if self.meaning_chk.checked {
+                state.settings.is_meaning = true;
+            } else {
+                state.settings.is_meaning = false;
+            }
+            return None;
+        }
+
+        if !self.is_sel_opening && self.fps_chk.handle_input() {
+            if self.fps_chk.checked {
+                state.settings.is_fps_locking = true;
+            } else {
+                state.settings.is_fps_locking = false;
             }
             return None;
         }

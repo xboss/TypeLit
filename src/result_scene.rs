@@ -32,7 +32,6 @@ pub struct ResultScene {
     back_btn: Button,
 
     confetti: Confetti,
-    // show_confetti: bool,
     confetti_times: usize,
     max_confetti_times: usize,
     confetti_timer: f32,
@@ -64,7 +63,6 @@ impl ResultScene {
             back_btn: Button::new("返回首页", Rect::new(0.0, 0.0, 200.0, 50.0)),
 
             confetti,
-            // show_confetti: false,
             confetti_times: 0,
             max_confetti_times: 0,
             confetti_timer: 0.0,
@@ -193,7 +191,6 @@ impl ResultScene {
 
         self.confetti.update(dt);
         self.confetti_timer += dt;
-        // self.max_confetti_times = 3;
         let confetti_interval = 1.0;
         if self.confetti_times < self.max_confetti_times && self.confetti_timer >= confetti_interval
         {

@@ -55,7 +55,6 @@ async fn main() {
     let mut result_scene = ResultScene::new();
     let mut settings_scene = SettingsScene::new();
     let mut scene = Scene::Index;
-    // let mut action: Option<Action> = None;
 
     let mut is_running = true;
     while is_running {
@@ -122,13 +121,15 @@ async fn main() {
         }
 
         // draw_fps();
-        // 限制 60 FPS
-        next_frame_time += frame_duration;
-        let now = Instant::now();
-        if next_frame_time > now {
-            std::thread::sleep(next_frame_time - now);
-        } else {
-            next_frame_time = now;
+        if state.settings.is_fps_locking {
+            // 限制 60 FPS
+            next_frame_time += frame_duration;
+            let now = Instant::now();
+            if next_frame_time > now {
+                std::thread::sleep(next_frame_time - now);
+            } else {
+                next_frame_time = now;
+            }
         }
 
         next_frame().await;
