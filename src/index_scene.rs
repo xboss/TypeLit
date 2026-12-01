@@ -14,6 +14,8 @@ pub struct IndexScene {
     start_btn: Button,
     settings_btn: Button,
     exit_btn: Button,
+
+    tips: Tips,
 }
 
 impl IndexScene {
@@ -32,6 +34,8 @@ impl IndexScene {
             start_btn: Button::new("开始", Rect::new(0.0, 0.0, btn_width, btn_height)),
             settings_btn: Button::new("设置", Rect::new(0.0, 0.0, btn_width, btn_height)),
             exit_btn: Button::new("退出", Rect::new(0.0, 0.0, btn_width, btn_height)),
+
+            tips: Tips::new(),
         }
     }
 
@@ -74,6 +78,10 @@ impl IndexScene {
                 }
             }
         }
+
+        if self.title_index >= title_len {
+            self.tips.update(dt, state);
+        }
     }
 
     pub fn draw(&self, state: &State) {
@@ -111,6 +119,7 @@ impl IndexScene {
         let title_len = self.title.chars().count();
         if self.title_index >= title_len {
             // TODO: typing ending
+            self.tips.draw(state);
         }
 
         let display_text: String = self.title.chars().take(self.title_index).collect();
@@ -143,5 +152,82 @@ impl IndexScene {
             return Some(Action::Exit);
         }
         None
+    }
+}
+
+struct Tips {
+    texts: Vec<String>,
+    rect: Rect,
+    font_size: u16,
+    index: usize,
+    alpha: f32,
+    dir: bool,
+}
+
+impl Tips {
+    pub fn new() -> Self {
+        let texts = vec![
+            String::from("会拼读有助于提高WPM"),
+            String::from("“刷分模式”真的很有用（折磨）"),
+            String::from("“重复模式”不允许你的十根手指有自己的想法"),
+            String::from("累了就来一把“普通模式”放松一下（不是）"),
+        ];
+        Self {
+            texts,
+            rect: Rect::new(0.0, 0.0, 0.0, 0.0),
+            font_size: 16,
+            index: 0,
+            alpha: 0.0,
+            dir: true,
+        }
+    }
+
+    pub fn update(&mut self, dt: f32, state: &State) {
+        let mut changed = false;
+        if self.dir {
+            self.alpha += dt * 0.5;
+            if self.alpha >= 1.0 {
+                self.dir = false;
+            }
+        } else {
+            self.alpha -= dt * 0.5;
+            if self.alpha <= 0.0 {
+                self.dir = true;
+                changed = true;
+            }
+        }
+
+        if changed {
+            changed = false;
+            self.alpha = 0.0;
+            self.index += 1;
+            if self.index >= self.texts.len() {
+                self.index = 0;
+            }
+        }
+
+        let text = &self.texts[self.index];
+        let dims = measure_text(text, Some(&state.cn_font), self.font_size, 1.0);
+        self.rect.x = screen_width() * 0.5 - dims.width * 0.5;
+        self.rect.y = screen_height() * 0.9;
+        self.rect.w = dims.width;
+        self.rect.h = dims.height;
+    }
+
+    pub fn draw(&self, state: &State) {
+        let text = &self.texts[self.index];
+        let mut color = state.palette.main;
+        color.a = self.alpha;
+        draw_text_ex(
+            text,
+            self.rect.x,
+            self.rect.y,
+            TextParams {
+                font: Some(&state.cn_font),
+                font_size: self.font_size,
+                color,
+                ..Default::default()
+            },
+        );
     }
 }
