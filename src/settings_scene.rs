@@ -193,7 +193,7 @@ impl SettingsScene {
         clear_background(state.palette.bg_color);
         let style = Style {
             font: Some(&state.cn_font),
-            font_size: 30,
+            font_size: 20,
             text: state.palette.text_correct,
             background: state.palette.status_bg,
             hover: state.palette.main,

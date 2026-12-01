@@ -179,9 +179,9 @@ impl ResultScene {
         }
 
         let space = 30.0;
-        let btns_width = self.again_btn.rect.w * 3.0 + space * 2.0;
+        let btns_width = self.again_btn.rect.w * 4.0 + space * 3.0;
         let mut x = screen_width() / 2.0 - btns_width / 2.0;
-        let y = screen_height() - 100.0;
+        let y = screen_height() - 120.0;
         self.back_btn.rect.x = x;
         self.back_btn.rect.y = y;
 
