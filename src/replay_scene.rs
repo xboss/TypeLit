@@ -3,13 +3,14 @@ use crate::{
     state::{Action, State},
     typing::{RoundInfo, calc_acc, calc_wpm},
     typing_widget::{InputResult, TypingWidget},
+    ui::{Button, Style},
 };
 use macroquad::prelude::*;
 
 const SEEK_STEP_MS: u64 = 5_000;
 const MIN_SPEED: f64 = 0.25;
 const MAX_SPEED: f64 = 4.0;
-const BAR_HEIGHT: f32 = 64.0;
+const BAR_HEIGHT: f32 = 40.0;
 
 pub struct ReplayScene {
     widget: TypingWidget,
@@ -25,6 +26,10 @@ pub struct ReplayScene {
     // Mouse timeline dragging.
     dragging: bool,
     resume_after_drag: bool,
+
+    pending_initial_reading: bool,
+    back_btn: Button,
+    play_btn: Button,
 }
 
 impl ReplayScene {
@@ -56,11 +61,20 @@ impl ReplayScene {
             incorrect_count: 0,
             dragging: false,
             resume_after_drag: false,
+
+            pending_initial_reading: true,
+            back_btn: Button::new("返回", Rect::new(10.0, screen_height() - 34.0, 100.0, 28.0)),
+            play_btn: Button::new("播放", Rect::new(10.0, screen_height() - 34.0, 100.0, 28.0)),
         }
     }
 
     pub fn update(&mut self, dt: f32, state: &State) {
         let dt = if dt.is_finite() { dt.max(0.0) } else { 0.0 };
+
+        if self.pending_initial_reading {
+            self.pending_initial_reading = false;
+            speak_word(state, &self.round_info, self.widget.current_word());
+        }
 
         if self.playing && !self.dragging {
             self.elapsed_ms = (self.elapsed_ms + f64::from(dt) * 1000.0 * self.speed)
@@ -75,6 +89,20 @@ impl ReplayScene {
 
         // Allow the scrolling animation to settle after pausing or finishing.
         self.widget.update(dt, &self.round_info, state);
+
+        self.back_btn.rect = Rect::new(10.0, screen_height() - 34.0, 80.0, 28.0);
+
+        self.play_btn.rect = Rect::new(
+            20.0 + self.back_btn.rect.w,
+            screen_height() - 34.0,
+            80.0,
+            28.0,
+        );
+        if self.playing {
+            self.play_btn.text = "| |".to_string();
+        } else {
+            self.play_btn.text = ">".to_string();
+        }
     }
 
     fn dispatch_events(&mut self, state: &State) {
@@ -86,9 +114,7 @@ impl ReplayScene {
             let result = self
                 .widget
                 .apply_action(event.action, &self.round_info, state);
-            // if result == InputResult::Incorrect {
-            //     self.incorrect_count += 1;
-            // }
+
             match result {
                 InputResult::Correct { new_word, finished } => {
                     if state.settings.is_typing_sound {
@@ -140,6 +166,7 @@ impl ReplayScene {
     pub fn restart(&mut self) {
         self.reset_position();
         self.playing = true;
+        self.pending_initial_reading = true;
     }
 
     fn reset_position(&mut self) {
@@ -191,9 +218,13 @@ impl ReplayScene {
     }
 
     pub fn handle_input(&mut self, state: &State) -> Option<Action> {
-        if is_key_pressed(KeyCode::Escape) {
+        if is_key_pressed(KeyCode::Enter) || self.back_btn.handle_input() {
             clear_input_queue();
-            return Some(Action::Index);
+            return Some(Action::ShowResult(self.round_info.clone()));
+        }
+
+        if is_key_pressed(KeyCode::Space) || self.play_btn.handle_input() {
+            self.toggle_play();
         }
 
         // self.handle_timeline_input(state);
@@ -201,12 +232,12 @@ impl ReplayScene {
         //     return None;
         // }
 
-        if is_key_pressed(KeyCode::Space) {
-            self.toggle_play();
-        }
-        if is_key_pressed(KeyCode::R) {
-            self.restart();
-        }
+        // if is_key_pressed(KeyCode::Space) {
+        //     self.toggle_play();
+        // }
+        // if is_key_pressed(KeyCode::R) {
+        //     self.restart();
+        // }
         // if is_key_pressed(KeyCode::Left) {
         //     self.seek((self.elapsed_ms as u64).saturating_sub(SEEK_STEP_MS), state);
         // }
@@ -289,6 +320,19 @@ impl ReplayScene {
             state.palette.main,
         );
 
+        let style = Style {
+            font: Some(&state.cn_font),
+            font_size: 18,
+            text: state.palette.text_correct,
+            background: state.palette.bg_color,
+            hover: state.palette.main,
+            pressed: state.palette.text_untyped,
+            border: BLACK,
+            ..Default::default()
+        };
+        self.back_btn.draw(&style);
+        self.play_btn.draw(&style);
+
         let status = if self.is_finished() {
             "播放结束"
         } else if self.playing {
@@ -297,8 +341,7 @@ impl ReplayScene {
             "已暂停"
         };
         let info = format!(
-            "{}   {:.1}s / {:.1}s   {:.2}x   WPM: {:.0}   ACC: {}%   正确: {}   错误: {}",
-            status,
+            "{:.1}s / {:.1}s    {:.2}x    WPM: {:.0}    ACC: {}%    正确: {}    错误: {}    {}",
             self.elapsed_ms / 1000.0,
             self.duration_ms as f64 / 1000.0,
             self.speed,
@@ -306,28 +349,18 @@ impl ReplayScene {
             self.accuracy(),
             self.correct_count(),
             self.incorrect_count(),
+            status,
         );
-        let help = "Space: Play/Pause   R: Restart      Esc: Exit";
 
+        let dims = measure_text(&info, Some(&state.cn_font), 18, 1.0);
         draw_text_ex(
             &info,
-            16.0,
-            y + 25.0,
+            screen_width() - dims.width - 20.0,
+            y + 28.0,
             TextParams {
                 font: Some(&state.cn_font),
                 font_size: 18,
                 color: state.palette.text_correct,
-                ..Default::default()
-            },
-        );
-        draw_text_ex(
-            help,
-            16.0,
-            y + 48.0,
-            TextParams {
-                font: Some(&state.en_font),
-                font_size: 14,
-                color: state.palette.text_untyped,
                 ..Default::default()
             },
         );

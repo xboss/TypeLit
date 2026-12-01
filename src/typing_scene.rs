@@ -20,6 +20,8 @@ pub struct TypingScene {
     time_label_text: String,
     correct_label_text: String,
     incorrect_label_text: String,
+
+    progress_bar_w: f32,
 }
 
 impl TypingScene {
@@ -32,17 +34,21 @@ impl TypingScene {
             time_label_text: String::new(),
             correct_label_text: String::new(),
             incorrect_label_text: String::new(),
+
+            progress_bar_w: 0.0,
         }
     }
 
     pub fn reset(&mut self) {
         self.round_info.reset();
         self.reset_widget();
+        self.progress_bar_w = 0.0;
     }
 
     pub fn again(&mut self) {
         self.round_info.again();
         self.reset_widget();
+        self.progress_bar_w = 0.0;
     }
 
     fn reset_widget(&mut self) {
@@ -81,6 +87,11 @@ impl TypingScene {
             self.round_info.correct_count
         );
         self.back_btn.rect = Rect::new(10.0, screen_height() - 34.0, 100.0, 28.0);
+
+        let progress = self.widget.progress(&self.round_info);
+        if self.progress_bar_w < (screen_width() - 0.0) * progress {
+            self.progress_bar_w += dt * 300.0;
+        }
     }
 
     fn play_initial_word(&mut self, state: &State) {
@@ -137,19 +148,28 @@ impl TypingScene {
 
         let progress_bar_x = 0.0;
         let progress_bar_y = screen_height() - status_bar_height;
-        let progress = self.widget.progress(&self.round_info);
+        // let progress = self.widget.progress(&self.round_info);
         draw_line(
             progress_bar_x,
             progress_bar_y,
-            (screen_width() as f32 - progress_bar_x) * progress,
+            screen_width(),
             progress_bar_y,
-            1.0,
+            4.0,
+            state.palette.text_untyped,
+        );
+        draw_line(
+            progress_bar_x,
+            progress_bar_y,
+            self.progress_bar_w,
+            // (screen_width() as f32 - progress_bar_x) * progress,
+            progress_bar_y,
+            4.0,
             state.palette.main,
         );
 
         let style = Style {
             font: Some(&state.cn_font),
-            font_size: 20,
+            font_size: 18,
             text: state.palette.text_correct, //WHITE,
             background: state.palette.bg_color,
             hover: state.palette.main,
@@ -161,7 +181,7 @@ impl TypingScene {
 
         let style = Style {
             font: Some(&state.cn_font),
-            font_size: 20,
+            font_size: 18,
             text: state.palette.text_correct,
             background: state.palette.status_bg,
             ..Default::default()

@@ -445,7 +445,7 @@ impl ResultScene {
     }
 
     pub fn handle_input(&mut self, state: &State) -> Option<Action> {
-        if is_key_pressed(KeyCode::Enter) {
+        if is_key_pressed(KeyCode::Enter) || self.next_btn.handle_input() {
             clear_input_queue();
             if state.settings.mode == SCORE_MODE_VALUE {
                 if let Some(stats) = &self.stats {
@@ -458,32 +458,32 @@ impl ResultScene {
             return Some(Action::StartTyping);
         }
 
-        if self.back_btn.handle_input() {
+        if self.back_btn.handle_input() || is_key_pressed(KeyCode::B) {
             return Some(Action::Index);
         }
-        if self.replay_btn.handle_input() {
+        if self.replay_btn.handle_input() || is_key_pressed(KeyCode::P) {
             if let Some(round_info) = &self.round_info {
                 return Some(Action::Replay(round_info.clone()));
             } else {
                 return None;
             }
         }
-        if self.again_btn.handle_input() {
+        if self.again_btn.handle_input() || is_key_pressed(KeyCode::R) {
             clear_input_queue();
             return Some(Action::RestartTyping);
         }
-        if self.next_btn.handle_input() {
-            clear_input_queue();
-            if state.settings.mode == SCORE_MODE_VALUE {
-                if let Some(stats) = &self.stats {
-                    if stats.score != 100 {
-                        return Some(Action::RestartTyping);
-                    }
-                }
-            }
-            self.reset();
-            return Some(Action::StartTyping);
-        }
+        // if self.next_btn.handle_input() {
+        //     clear_input_queue();
+        //     if state.settings.mode == SCORE_MODE_VALUE {
+        //         if let Some(stats) = &self.stats {
+        //             if stats.score != 100 {
+        //                 return Some(Action::RestartTyping);
+        //             }
+        //         }
+        //     }
+        //     self.reset();
+        //     return Some(Action::StartTyping);
+        // }
         None
     }
 
