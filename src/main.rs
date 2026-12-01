@@ -1,11 +1,13 @@
 mod confetti;
 mod db;
 mod index_scene;
+mod replay_scene;
 mod result_scene;
 mod settings_scene;
 mod state;
 mod typing;
 mod typing_scene;
+mod typing_widget;
 mod ui;
 
 use macroquad::miniquad;
@@ -13,8 +15,8 @@ use macroquad::prelude::*;
 use std::{time::Duration, time::Instant};
 
 use crate::{
-    index_scene::IndexScene, result_scene::ResultScene, settings_scene::SettingsScene, state::*,
-    typing::*, typing_scene::TypingScene,
+    index_scene::IndexScene, replay_scene::ReplayScene, result_scene::ResultScene,
+    settings_scene::SettingsScene, state::*, typing::*, typing_scene::TypingScene,
 };
 
 const TARGET_FPS: f64 = 60.0;
@@ -24,6 +26,7 @@ enum Scene {
     Typing,
     Result,
     Settings,
+    Replay,
 }
 
 fn window_conf() -> miniquad::conf::Conf {
@@ -54,6 +57,7 @@ async fn main() {
     let mut typing_scene = TypingScene::new();
     let mut result_scene = ResultScene::new();
     let mut settings_scene = SettingsScene::new();
+    let mut replay_scene: Option<ReplayScene> = None;
     let mut scene = Scene::Index;
 
     let mut is_running = true;
@@ -87,6 +91,16 @@ async fn main() {
                 }
                 act
             }
+            Scene::Replay => {
+                let act = if let Some(replay) = &mut replay_scene {
+                    replay.update(dt, &state);
+                    replay.draw(&state);
+                    replay.handle_input(&state)
+                } else {
+                    None
+                };
+                act
+            }
         };
 
         match action {
@@ -116,6 +130,10 @@ async fn main() {
             Some(Action::ShowSettings(origin)) => {
                 settings_scene.origin = origin;
                 scene = Scene::Settings;
+            }
+            Some(Action::Replay(round_info)) => {
+                replay_scene = Some(ReplayScene::new(round_info));
+                scene = Scene::Replay;
             }
             None => {}
         }

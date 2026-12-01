@@ -20,8 +20,8 @@ pub struct IndexScene {
 
 impl IndexScene {
     pub fn new() -> Self {
-        let btn_width = 220.0;
-        let btn_height = 60.0;
+        let btn_width = 200.0;
+        let btn_height = 50.0;
 
         let title = String::from("TypeLit");
         let title_font_size = 160;
@@ -89,7 +89,7 @@ impl IndexScene {
 
         let style = Style {
             font: Some(&state.cn_font),
-            font_size: 30,
+            font_size: 20,
             text: state.palette.text_correct,
             background: state.palette.status_bg,
             hover: state.palette.main,

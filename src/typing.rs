@@ -1,6 +1,6 @@
 use crate::{db::*, state::*};
 use macroquad::{
-    audio::{Sound, load_sound},
+    audio::{PlaySoundParams, Sound, load_sound, play_sound},
     prelude::*,
 };
 use std::{
@@ -49,7 +49,6 @@ pub struct WordAttr {
 
 #[derive(Debug, Clone)]
 pub struct RoundInfo {
-    // pub mode: i64,
     pub chars: Vec<char>,
     pub typing_events: Vec<TypingEvent>,
 
@@ -67,7 +66,6 @@ pub struct RoundInfo {
 impl RoundInfo {
     pub fn new() -> RoundInfo {
         Self {
-            // mode: NORMAL_MODE_VALUE,
             chars: Vec::new(),
             typing_events: Vec::new(),
             started_at: None,
@@ -482,5 +480,77 @@ async fn load_words_sound(word: impl AsRef<str>) -> Option<Sound> {
         Some(us)
     } else {
         None
+    }
+}
+
+//// TODO: 下面4个方法移到typing widget
+pub fn cursor_alpha(elapsed: f64, duration: f64) -> f32 {
+    let t = (elapsed % duration) / duration;
+    // 从完全显示开始
+    ((t * std::f64::consts::TAU).cos() * 0.5 + 0.5) as f32
+}
+
+fn is_word_char(chars: &[char], index: usize) -> bool {
+    let Some(&c) = chars.get(index) else {
+        return false;
+    };
+
+    if c.is_ascii_alphabetic() {
+        return true;
+    }
+
+    matches!(c, '\'' | '’' | '-')
+        && index > 0
+        && chars[index - 1].is_ascii_alphabetic()
+        && chars
+            .get(index + 1)
+            .is_some_and(|c| c.is_ascii_alphabetic())
+}
+
+pub fn split_word(chars: &[char], index: usize) -> Option<String> {
+    if !chars.get(index).is_some_and(|c| c.is_ascii_alphabetic()) {
+        return None;
+    }
+
+    if index > 0 && is_word_char(chars, index - 1) {
+        return None;
+    }
+    let mut end = index + 1;
+
+    while is_word_char(chars, end) {
+        end += 1;
+    }
+
+    Some(chars[index..end].iter().collect())
+}
+
+pub fn play_hit_sound(sound: &Sound) {
+    play_sound(
+        sound,
+        PlaySoundParams {
+            looped: false,
+            volume: 1.0,
+        },
+    );
+}
+
+pub fn speak_word(state: &State, round_info: &RoundInfo, current_word: impl AsRef<str>) {
+    if !state.settings.is_reading {
+        return;
+    }
+
+    let sound = round_info
+        .word_attr_map
+        .get(current_word.as_ref())
+        .and_then(|attr| attr.us_sound.as_ref());
+
+    if let Some(sound) = sound {
+        play_sound(
+            sound,
+            PlaySoundParams {
+                looped: false,
+                volume: 1.8,
+            },
+        );
     }
 }
