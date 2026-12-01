@@ -1,6 +1,6 @@
 use crate::{db::*, state::*};
 use macroquad::{
-    audio::{Sound, load_sound},
+    audio::{PlaySoundParams, Sound, load_sound, play_sound},
     prelude::*,
 };
 use std::{
@@ -483,7 +483,7 @@ async fn load_words_sound(word: impl AsRef<str>) -> Option<Sound> {
     }
 }
 
-//// TODO: 下面三个方法移到typing widget
+//// TODO: 下面4个方法移到typing widget
 pub fn cursor_alpha(elapsed: f64, duration: f64) -> f32 {
     let t = (elapsed % duration) / duration;
     // 从完全显示开始
@@ -522,4 +522,35 @@ pub fn split_word(chars: &[char], index: usize) -> Option<String> {
     }
 
     Some(chars[index..end].iter().collect())
+}
+
+pub fn play_hit_sound(sound: &Sound) {
+    play_sound(
+        sound,
+        PlaySoundParams {
+            looped: false,
+            volume: 1.0,
+        },
+    );
+}
+
+pub fn speak_word(state: &State, round_info: &RoundInfo, current_word: impl AsRef<str>) {
+    if !state.settings.is_reading {
+        return;
+    }
+
+    let sound = round_info
+        .word_attr_map
+        .get(current_word.as_ref())
+        .and_then(|attr| attr.us_sound.as_ref());
+
+    if let Some(sound) = sound {
+        play_sound(
+            sound,
+            PlaySoundParams {
+                looped: false,
+                volume: 1.8,
+            },
+        );
+    }
 }

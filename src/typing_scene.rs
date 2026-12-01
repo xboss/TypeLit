@@ -89,29 +89,7 @@ impl TypingScene {
             && !self.round_info.is_finished()
         {
             self.pending_initial_reading = false;
-            self.speak_word(state);
-        }
-    }
-
-    fn speak_word(&self, state: &State) {
-        if !state.settings.is_reading {
-            return;
-        }
-
-        let sound = self
-            .round_info
-            .word_attr_map
-            .get(self.widget.current_word())
-            .and_then(|attr| attr.us_sound.as_ref());
-
-        if let Some(sound) = sound {
-            play_sound(
-                sound,
-                PlaySoundParams {
-                    looped: false,
-                    volume: 1.8,
-                },
-            );
+            speak_word(state, &self.round_info, self.widget.current_word());
         }
     }
 
@@ -284,7 +262,7 @@ impl TypingScene {
 
                     if new_word {
                         self.round_info.words_count += 1;
-                        self.speak_word(state);
+                        speak_word(state, &self.round_info, self.widget.current_word());
                     }
 
                     if finished {
@@ -314,14 +292,4 @@ impl TypingScene {
             self.round_info.resume();
         }
     }
-}
-
-fn play_hit_sound(sound: &Sound) {
-    play_sound(
-        sound,
-        PlaySoundParams {
-            looped: false,
-            volume: 1.0,
-        },
-    );
 }

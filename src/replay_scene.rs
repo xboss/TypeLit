@@ -1,4 +1,5 @@
 use crate::{
+    play_hit_sound, speak_word,
     state::{Action, State},
     typing::{RoundInfo, calc_acc, calc_wpm},
     typing_widget::{InputResult, TypingWidget},
@@ -85,8 +86,26 @@ impl ReplayScene {
             let result = self
                 .widget
                 .apply_action(event.action, &self.round_info, state);
-            if result == InputResult::Incorrect {
-                self.incorrect_count += 1;
+            // if result == InputResult::Incorrect {
+            //     self.incorrect_count += 1;
+            // }
+            match result {
+                InputResult::Correct { new_word, finished } => {
+                    if state.settings.is_typing_sound {
+                        play_hit_sound(&state.type_sound);
+                    }
+
+                    if new_word {
+                        speak_word(state, &self.round_info, self.widget.current_word());
+                    }
+                }
+                InputResult::Incorrect => {
+                    self.incorrect_count += 1;
+                    if state.settings.is_typing_sound {
+                        play_hit_sound(&state.miss_sound);
+                    }
+                }
+                InputResult::Ignored => {}
             }
 
             self.event_index += 1;
@@ -177,10 +196,10 @@ impl ReplayScene {
             return Some(Action::Index);
         }
 
-        self.handle_timeline_input(state);
-        if self.dragging {
-            return None;
-        }
+        // self.handle_timeline_input(state);
+        // if self.dragging {
+        //     return None;
+        // }
 
         if is_key_pressed(KeyCode::Space) {
             self.toggle_play();
@@ -188,18 +207,18 @@ impl ReplayScene {
         if is_key_pressed(KeyCode::R) {
             self.restart();
         }
-        if is_key_pressed(KeyCode::Left) {
-            self.seek((self.elapsed_ms as u64).saturating_sub(SEEK_STEP_MS), state);
-        }
-        if is_key_pressed(KeyCode::Right) {
-            self.seek((self.elapsed_ms as u64).saturating_add(SEEK_STEP_MS), state);
-        }
-        if is_key_pressed(KeyCode::Up) {
-            self.set_speed(self.speed * 2.0);
-        }
-        if is_key_pressed(KeyCode::Down) {
-            self.set_speed(self.speed / 2.0);
-        }
+        // if is_key_pressed(KeyCode::Left) {
+        //     self.seek((self.elapsed_ms as u64).saturating_sub(SEEK_STEP_MS), state);
+        // }
+        // if is_key_pressed(KeyCode::Right) {
+        //     self.seek((self.elapsed_ms as u64).saturating_add(SEEK_STEP_MS), state);
+        // }
+        // if is_key_pressed(KeyCode::Up) {
+        //     self.set_speed(self.speed * 2.0);
+        // }
+        // if is_key_pressed(KeyCode::Down) {
+        //     self.set_speed(self.speed / 2.0);
+        // }
         None
     }
 
@@ -288,7 +307,7 @@ impl ReplayScene {
             self.correct_count(),
             self.incorrect_count(),
         );
-        let help = "Space: Play/Pause   R: Restart   Left/Right: Seek   Up/Down: Speed   Esc: Exit";
+        let help = "Space: Play/Pause   R: Restart      Esc: Exit";
 
         draw_text_ex(
             &info,
