@@ -143,6 +143,7 @@ pub enum Action {
     ContinueTyping,
     ShowResult(RoundInfo),
     ShowSettings(SettingsOrigin),
+    Replay(RoundInfo),
     Exit,
 }
 

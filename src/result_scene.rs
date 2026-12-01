@@ -30,6 +30,7 @@ pub struct ResultScene {
     again_btn: Button,
     next_btn: Button,
     back_btn: Button,
+    replay_btn: Button,
 
     confetti: Confetti,
     confetti_times: usize,
@@ -61,6 +62,7 @@ impl ResultScene {
             again_btn: Button::new("再来一次", Rect::new(0.0, 0.0, 200.0, 50.0)),
             next_btn: Button::new("下一回合", Rect::new(0.0, 0.0, 200.0, 50.0)),
             back_btn: Button::new("返回首页", Rect::new(0.0, 0.0, 200.0, 50.0)),
+            replay_btn: Button::new("重放", Rect::new(0.0, 0.0, 200.0, 50.0)),
 
             confetti,
             confetti_times: 0,
@@ -182,9 +184,15 @@ impl ResultScene {
         let y = screen_height() - 100.0;
         self.back_btn.rect.x = x;
         self.back_btn.rect.y = y;
+
         x += self.back_btn.rect.w + space;
+        self.replay_btn.rect.x = x;
+        self.replay_btn.rect.y = y;
+
+        x += self.replay_btn.rect.w + space;
         self.again_btn.rect.x = x;
         self.again_btn.rect.y = y;
+
         x += self.again_btn.rect.w + space;
         self.next_btn.rect.x = x;
         self.next_btn.rect.y = y;
@@ -301,6 +309,7 @@ impl ResultScene {
             ..Default::default()
         };
         self.back_btn.draw(&style);
+        self.replay_btn.draw(&style);
         self.again_btn.draw(&style);
         self.next_btn.draw(&style);
 
@@ -451,6 +460,13 @@ impl ResultScene {
 
         if self.back_btn.handle_input() {
             return Some(Action::Index);
+        }
+        if self.replay_btn.handle_input() {
+            if let Some(round_info) = &self.round_info {
+                return Some(Action::Replay(round_info.clone()));
+            } else {
+                return None;
+            }
         }
         if self.again_btn.handle_input() {
             clear_input_queue();
