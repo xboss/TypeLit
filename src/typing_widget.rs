@@ -20,6 +20,8 @@ pub struct TypingWidget {
     chars_font_size: u16,
 
     last_input_time: f64,
+
+    cursor_color: Color,
 }
 
 impl TypingWidget {
@@ -33,6 +35,7 @@ impl TypingWidget {
             dist_to_center_x: 0.0,
             chars_font_size: 100,
             last_input_time: get_time(),
+            cursor_color: WHITE,
         }
     }
 
@@ -69,6 +72,10 @@ impl TypingWidget {
             self.chars_x = pos.x;
         } else {
             self.chars_x = center_x + self.dist_to_center_x;
+        }
+
+        if self.cursor_color == WHITE {
+            self.cursor_color = state.palette.main;
         }
     }
 
@@ -125,7 +132,7 @@ impl TypingWidget {
         let x = center_x - dims.width / 2.0;
         let y = center_y + 5.0;
         let elapsed = get_time() - self.last_input_time;
-        let mut color = state.palette.main;
+        let mut color = self.cursor_color;
         color.a = cursor_alpha(elapsed, 1.5);
         draw_line(x, y, x + dims.width, y, 5.0, color);
     }
@@ -207,6 +214,7 @@ impl TypingWidget {
         // 4. 处理错误输入
         if c != expected {
             self.error_flags[self.char_index] = true;
+            self.cursor_color = state.palette.text_incorrect;
             return InputResult::Incorrect;
         }
 
@@ -226,6 +234,8 @@ impl TypingWidget {
 
         // 8. 检测是否进入新单词
         let new_word = self.update_current_word(round);
+
+        self.cursor_color = state.palette.main;
 
         // 9. 返回处理结果
         InputResult::Correct {
