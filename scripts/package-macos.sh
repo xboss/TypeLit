@@ -99,7 +99,16 @@ case "$ARCH" in
             "$TARGET/x86_64-apple-darwin/release/$BIN_NAME" \
             -output "$BINARY"
 
-        lipo -verify_arch arm64 x86_64 "$BINARY"
+        # Verify Universal Binary architectures
+        ARCHS="$(lipo -archs "$BINARY")"
+
+        echo "==> Universal Binary architectures: $ARCHS"
+
+        if [[ " $ARCHS " != *" arm64 "* ||
+              " $ARCHS " != *" x86_64 "* ]]; then
+            echo "Invalid Universal Binary: $ARCHS" >&2
+            exit 1
+        fi
         ;;
 
     *)
