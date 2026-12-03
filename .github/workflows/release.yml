@@ -142,11 +142,86 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  build-linux:
+    name: Linux x64
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libx11-dev libxi-dev \
+            libgl1-mesa-dev libasound2-dev libxcursor-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Validate version
+        run: |
+          VERSION="$(cargo metadata --no-deps --locked --format-version 1 |
+            jq -er --arg name "$APP_NAME" '.packages[] | select(.name == $name) | .version')"
+          echo "TypeLit version: $VERSION"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
+            echo "Git tag $GITHUB_REF_NAME does not match Cargo version v$VERSION" >&2
+            exit 1
+          fi
+
+      - name: Build Linux executable
+        run: |
+          cargo build --release --locked \
+            --bin "$BIN_NAME" \
+            --target x86_64-unknown-linux-gnu
+
+      - name: Package Linux
+        run: |
+          PACKAGE="dist/TypeLit-linux-x64"
+          BINARY="target/x86_64-unknown-linux-gnu/release/$BIN_NAME"
+
+          rm -rf "$PACKAGE"
+          mkdir -p "$PACKAGE"
+          install -m 755 "$BINARY" "$PACKAGE/TypeLit"
+          cp LICENSE "$PACKAGE/LICENSE"
+
+          if [[ -d assets ]]; then
+            cp -a assets "$PACKAGE/assets"
+          fi
+
+          file "$PACKAGE/TypeLit"
+          ldd "$PACKAGE/TypeLit" | tee "$RUNNER_TEMP/typelit-ldd.txt"
+          if grep -q 'not found' "$RUNNER_TEMP/typelit-ldd.txt"; then
+            echo "Missing shared libraries" >&2
+            exit 1
+          fi
+
+          tar -czf dist/TypeLit-linux-x64.tar.gz -C dist TypeLit-linux-x64
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: TypeLit-linux
+          path: dist/TypeLit-linux-x64.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
   release:
     name: Publish GitHub Release
     needs:
       - build-macos
       - build-windows
+      - build-linux
 
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
@@ -168,11 +243,18 @@ jobs:
           name: TypeLit-windows
           path: release
 
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: TypeLit-linux
+          path: release
+
       - name: Generate SHA256 checksums
         working-directory: release
         run: |
           sha256sum TypeLit-macos-universal.dmg \
-            TypeLit-windows-x64.zip > SHA256SUMS.txt
+            TypeLit-windows-x64.zip \
+            TypeLit-linux-x64.tar.gz > SHA256SUMS.txt
 
           sha256sum -c SHA256SUMS.txt
 
@@ -188,4 +270,5 @@ jobs:
           files: |
             release/TypeLit-macos-universal.dmg
             release/TypeLit-windows-x64.zip
+            release/TypeLit-linux-x64.tar.gz
             release/SHA256SUMS.txt
