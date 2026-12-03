@@ -2,7 +2,6 @@
 bak/
 db.sqlite*
 dump.rdb
-assets/audio
 assets/typelit.db
 dist/
 

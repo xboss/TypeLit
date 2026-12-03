@@ -308,18 +308,32 @@ pub fn unix_epoch() -> u64 {
 pub fn assets_dir() -> io::Result<PathBuf> {
     let exe = env::current_exe()?;
 
+    let exe_dir = exe
+        .parent()
+        .ok_or_else(|| io::Error::other("Cannot locate executable directory"))?;
+
+    // macOS App Bundle
     #[cfg(target_os = "macos")]
     {
-        if let Some(contents) = exe.parent().and_then(|p| p.parent()) {
+        if let Some(contents) = exe_dir.parent() {
             let path = contents.join("Resources").join("assets");
+
             if path.is_dir() {
                 return Ok(path);
             }
         }
     }
 
-    // 开发环境
+    // Windows / Linux / standalone binary
+    let path = exe_dir.join("assets");
+
+    if path.is_dir() {
+        return Ok(path);
+    }
+
+    // Development environment
     let path = env::current_dir()?.join("assets");
+
     if path.is_dir() {
         return Ok(path);
     }
